@@ -5,6 +5,7 @@
 package openaicompat
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/azrtydxb/go-ai-sdk/internal/httpheader"
@@ -69,6 +70,10 @@ type Config struct {
 	// servers (vLLM, TEI, speaches, ...) that need no key.
 	OmitEmptyAuth bool
 
+	// RequireAPIKey rejects chat and model-list requests locally when a
+	// hosted preset has no credential. Keyless servers leave it unset.
+	RequireAPIKey bool
+
 	// Headers are static extra headers sent on every request, after the
 	// auth header and before per-call headers (which win on conflict). A
 	// key matching the auth header is ignored.
@@ -91,6 +96,16 @@ type Config struct {
 	// ToolCallEnds) instead of failing with an error. Off by default
 	// because a silently truncated stream then looks like a finished one.
 	LenientStream bool
+}
+
+func (c Config) validateEndpoint() error {
+	if c.BaseURL == "" {
+		return fmt.Errorf("%s: base URL not configured", c.Name)
+	}
+	if c.RequireAPIKey && c.APIKey == "" {
+		return fmt.Errorf("%s: API key not configured", c.Name)
+	}
+	return nil
 }
 
 // client returns the configured *http.Client, falling back to

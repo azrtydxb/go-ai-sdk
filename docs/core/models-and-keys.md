@@ -71,6 +71,8 @@ Without one, the key is validated by an authenticated request and only
 | `openaicompatible` | `GET /models`, `output_modalities` query, OpenRouter extras         | `GET /key` (OpenRouter; path set by `WithKeyInfoPath`), then `GET /models` on a 404/405 or unknown shape |
 | `openai`           | `GET /models` (id, created, owned_by only)                          | `GET /models`, so the result is never `Detailed`                                                         |
 | `gateway`          | `GET /models` (name, description, context window; pricing in `Raw`) | not available                                                                                            |
+| `cheaperinference` | `GET /models` (model IDs and available metadata)                    | not available                                                                                            |
+| `freeai`           | `GET /models` (model IDs and available metadata)                    | not available                                                                                            |
 
 The `/models` fallback proves a key only where `/models` requires
 authentication. On OpenAI and most hosted APIs it does. OpenRouter's
