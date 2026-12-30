@@ -37,8 +37,8 @@ func (m *languageModel) Capabilities() provider.Capabilities {
 }
 
 func (m *languageModel) doRequest(ctx context.Context, req chatRequest, providerOptions map[string]any, headers map[string]string) (*http.Response, error) {
-	if m.cfg.BaseURL == "" {
-		return nil, fmt.Errorf("%s: base URL not configured", m.cfg.Name)
+	if err := m.cfg.validateEndpoint(); err != nil {
+		return nil, err
 	}
 
 	body, err := json.Marshal(req)

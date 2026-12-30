@@ -1,7 +1,7 @@
 // Package goaisdk is the module root of go-ai-sdk, an idiomatic Go port of
 // the Vercel AI SDK: one provider-agnostic API for text generation, streaming,
 // structured output, tool calling, embeddings, and image/speech/transcription
-// across 39 providers.
+// across 42 providers and a generic OpenAI-compatible adapter.
 //
 // This root package contains no code — it exists to orient you. Start with
 // [github.com/azrtydxb/go-ai-sdk/ai].

@@ -3,11 +3,12 @@
 `go-ai-sdk` exposes every provider through the same `provider.LanguageModel`
 / `provider.EmbeddingModel` / `provider.ImageModel` / `provider.SpeechModel`
 / `provider.TranscriptionModel` / `provider.RerankingModel` interfaces,
-constructed from a per-provider package under [`providers/`](../../providers),
-40 in total. Eighteen of them (OpenAI, Azure, Groq, xAI, DeepSeek, Cerebras,
+constructed from a per-provider package under [`providers/`](../../providers).
+There are 42 providers plus a generic OpenAI-compatible adapter.
+Twenty providers (OpenAI, Azure, Groq, xAI, DeepSeek, Cerebras,
 Together, Fireworks, Perplexity, Moonshot, Qwen, MiniMax, DeepInfra, Hugging
-Face, Baseten, LM Studio, NVIDIA NIM, Vercel AI Gateway) share one
-implementation, [`internal/openaicompat`](../../internal/openaicompat),
+Face, Baseten, LM Studio, NVIDIA NIM, Vercel AI Gateway, Cheaper Inference
+and FreeAI) share [`internal/openaicompat`](../../internal/openaicompat),
 configured per provider by a `Config` preset; Google and Vertex AI share
 [`internal/geminicompat`](../../internal/geminicompat); OpenAI Codex,
 Anthropic, Bedrock, Mistral, Cohere, ElevenLabs, fal, Replicate, Luma, Deepgram, LMNT, Hume,
@@ -53,6 +54,8 @@ caveat, see that provider's page
 | [OpenAI-compatible](openaicompatible.md) | ✓                | ✓                | ✓ native              | ✓          | ✓         | ✓      | ✓     | ✗            | ✗                   |
 | [NVIDIA NIM](nvidia.md)                  | ✓                | ✓                | ✓ native              | ✓          | ✗         | ✗      | ✗     | ✗            | ✗                   |
 | [Vercel AI Gateway](gateway.md)          | ✓                | ✓                | ⚠⁵ tool-mode          | ✓          | ✗         | ✗      | ✗     | ✗            | ✗                   |
+| [Cheaper Inference](cheaperinference.md) | ✓                | ⚠ model-specific | ⚠⁵ tool-mode          | ✗          | ✗         | ✗      | ✗     | ✗            | ✗                   |
+| [FreeAI](freeai.md)                      | ✓                | ⚠ model-specific | ⚠⁵ tool-mode          | ✗          | ✗         | ✗      | ✗     | ✗            | ✗                   |
 | [Mistral](mistral.md)                    | ✓                | ✓                | ⚠⁴ schema dropped     | ✓          | ✗         | ✗      | ✗     | ✗            | ✗                   |
 | [Cohere](cohere.md)                      | ✓                | ✓                | ✓ native              | ✓          | ✓         | ✗      | ✗     | ✗            | ✗                   |
 | [Voyage](voyage.md)                      | ✗                | ✗                | ✗                     | ✓          | ✓         | ✗      | ✗     | ✗            | ✗                   |
@@ -116,14 +119,12 @@ serialized onto the wire request, but the live API may reject or ignore it
 ⁴ Mistral's `response_format` also only ever sends `json_object`, dropping
 `ResponseFormat.Schema` the same way DeepSeek does — see
 [Mistral quirks](mistral.md#quirks).
-⁵ Anthropic, Bedrock, Hugging Face, and Vercel AI Gateway have no
-schema-constrained native JSON mode (`Capabilities().NativeJSON` is
-`false`); `ai.GenerateObject` falls back to a forced single-tool-call
-("tool-mode") instead of setting `ResponseFormat` — see
-[Reasoning](../core/reasoning.md) and each page's Quirks section. For
-Hugging Face and Gateway this is a conservative default (they front
-heterogeneous upstream models with varying native-JSON support), not a
-hard API limitation the way it is for Anthropic/Bedrock.
+⁵ Anthropic, Bedrock, Hugging Face, Vercel AI Gateway, Cheaper Inference
+and FreeAI set `Capabilities().NativeJSON` to `false`. In this mode,
+`ai.GenerateObject` forces a single tool call. For providers that route
+to multiple models, native JSON support may vary. Check that the selected
+model supports forced tool calls. See [Reasoning](../core/reasoning.md)
+and the individual provider pages.
 
 "Structured output" above means schema-constrained JSON generation via
 `ai.GenerateObject`/`ai.StreamObject`; every provider that returns any
@@ -168,6 +169,8 @@ for the full per-provider mapping table.
 | [OpenAI-compatible](openaicompatible.md) | none (`WithAPIKey` optional)                                                          | required, no default                                     | none unless a key is set                             |
 | [NVIDIA NIM](nvidia.md)                  | `NVIDIA_API_KEY`                                                                      | `https://integrate.api.nvidia.com/v1`                    | `Authorization: Bearer`                              |
 | [Vercel AI Gateway](gateway.md)          | `AI_GATEWAY_API_KEY`                                                                  | `https://ai-gateway.vercel.sh/v1`                        | `Authorization: Bearer`                              |
+| [Cheaper Inference](cheaperinference.md) | `CHEAPER_INFERENCE_API_KEY`                                                           | `https://api.cheaperinference.com/v1`                    | `Authorization: Bearer`                              |
+| [FreeAI](freeai.md)                      | `FREEAI_API_KEY`                                                                      | `https://www.freeai.com/api/v1`                          | `Authorization: Bearer`                              |
 | [Mistral](mistral.md)                    | `MISTRAL_API_KEY`                                                                     | `https://api.mistral.ai/v1`                              | `Authorization: Bearer`                              |
 | [Cohere](cohere.md)                      | `COHERE_API_KEY`                                                                      | `https://api.cohere.com/v2`                              | `Authorization: Bearer`                              |
 | [Voyage](voyage.md)                      | `VOYAGE_API_KEY`                                                                      | `https://api.voyageai.com/v1`                            | `Authorization: Bearer`                              |
@@ -212,6 +215,8 @@ for the full per-provider mapping table.
 - [OpenAI-compatible](openaicompatible.md) — self-hosted vLLM/Ollama/TEI/speaches: chat, embeddings, speech, transcription, rerank (vLLM and TEI shapes)
 - [NVIDIA NIM](nvidia.md) — chat + embeddings
 - [Vercel AI Gateway](gateway.md) — chat + embeddings; `"provider/model"` routing slugs, `NativeJSON: false`
+- [Cheaper Inference](cheaperinference.md) — paid chat and model discovery
+- [FreeAI](freeai.md) — Auto routes and model discovery
 - [Mistral](mistral.md) — openaicompat preset (`random_seed`, `tool_choice: "any"`); schema dropped from `response_format`
 - [Cohere](cohere.md) — standalone v2 chat/embed API; `p` for top_p, typed SSE events
 - [Voyage](voyage.md) — embeddings + reranking only, no language model
@@ -236,7 +241,7 @@ for the full per-provider mapping table.
 
 ## Live-testing status
 
-Every provider in this SDK — all 40, including the nine media-only
+Every provider in this SDK — all 42, including the nine media-only
 providers added in wave 12 (fal, Replicate, Luma, Deepgram, LMNT, Hume,
 AssemblyAI, Gladia, Rev.ai) and the fourteen added in wave 13 (Moonshot,
 Qwen, MiniMax, DeepInfra, Hugging Face, Baseten, LM Studio, NVIDIA NIM,
@@ -244,7 +249,7 @@ Voyage, Mixedbread, Cartesia, Prodia, Black Forest Labs, Vercel AI Gateway)
 — is verified only against recorded, documented wire formats: unit tests
 run each provider's HTTP client against an `httptest` server that replays
 fixture request/response bodies shaped to match that provider's published
-API docs. **None of the 40 providers have been smoke-tested against a live
+API docs. **None of the 42 providers have been smoke-tested against a live
 upstream API yet.**
 
 The nine wave-12 media-only providers (fal, Replicate, Luma, Deepgram, LMNT,

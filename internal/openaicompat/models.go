@@ -148,8 +148,8 @@ func (l *modelLister) ListModels(ctx context.Context, call provider.ModelListCal
 // get makes an authenticated GET {base}{path}?{q} and returns the body of a
 // 2xx answer; any other status is an *ai.APICallError.
 func (c Config) get(ctx context.Context, path string, q url.Values, headers map[string]string) ([]byte, error) {
-	if c.BaseURL == "" {
-		return nil, fmt.Errorf("%s: base URL not configured", c.Name)
+	if err := c.validateEndpoint(); err != nil {
+		return nil, err
 	}
 	u := c.BaseURL + path
 	if len(q) > 0 {

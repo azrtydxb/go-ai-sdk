@@ -7,7 +7,7 @@
 An idiomatic Go port of the [Vercel AI SDK](https://sdk.vercel.ai): a single,
 provider-agnostic API for generating text, streaming text, generating
 structured objects, calling tools, computing embeddings, and generating
-images/speech/transcriptions across **40 providers** — OpenAI, OpenAI Codex,
+images/speech/transcriptions across **42 providers** — OpenAI, OpenAI Codex,
 Anthropic, Google (Gemini), Mistral, Cohere, Azure OpenAI, Vertex AI, Amazon Bedrock,
 Groq, xAI, DeepSeek, ElevenLabs, Replicate, and the rest of the
 [full roster](docs/providers/README.md) — with the same concepts and naming
@@ -212,7 +212,8 @@ gained a leading `ctx context.Context` parameter and `ai.SpanInfo` gained
   (models with modalities and, for speech models, voices; filterable by
   output modality) and `ai.CheckKey`/`provider.KeyChecker` (OpenRouter's
   key info, or validation by an authenticated request) for
-  `openaicompatible`, `openai` and `gateway`. See
+  `openaicompatible`, `openai` and `gateway`. The `cheaperinference` and
+  `freeai` presets support model listing only. See
   [Model listing and key checks](docs/core/models-and-keys.md).
 - **Middleware and registry** — compose behavior onto any
   `provider.LanguageModel` (`ExtractReasoningMiddleware`,
@@ -306,7 +307,7 @@ See [OpenAI-compatible](docs/providers/openaicompatible.md) and
 
 <!-- Summarizes docs/providers/README.md's canonical capability matrix. Update all three together (README.md, docs/providers/README.md, docs/core/media.md). -->
 
-All 40 supported providers, by capability (✅ = supported · — = not exposed
+The 42 providers and the generic OpenAI-compatible adapter, by capability (✅ = supported · — = not exposed
 by this package · ⚠ = supported with a caveat, see that provider's page in
 [`docs/providers/`](docs/providers/)):
 
@@ -332,6 +333,8 @@ by this package · ⚠ = supported with a caveat, see that provider's page in
 | [OpenAI-compatible (self-hosted)](docs/providers/openaicompatible.md) | ✅               | ✅              | ✅ native            | —          | ✅        | ✅     | ✅    | —            | —                   |
 | [NVIDIA NIM](docs/providers/nvidia.md)                                | ✅               | ✅              | ✅ native            | ✅         | —         | —      | —     | —            | —                   |
 | [Vercel AI Gateway](docs/providers/gateway.md)                        | ✅               | ✅              | ⚠ tool-mode          | ✅         | —         | —      | —     | —            | —                   |
+| [Cheaper Inference](docs/providers/cheaperinference.md)               | ✅               | ⚠ model-specific | ⚠ tool-mode          | —         | —         | —      | —     | —            | —                   |
+| [FreeAI](docs/providers/freeai.md)                                    | ✅               | ⚠ model-specific | ⚠ tool-mode          | —         | —         | —      | —     | —            | —                   |
 | [Mistral](docs/providers/mistral.md)                                  | ✅               | ✅              | ⚠ schema dropped     | ✅         | —         | —      | —     | —            | —                   |
 | [Cohere](docs/providers/cohere.md)                                    | ✅               | ✅              | ✅ native            | ✅         | ✅        | —      | —     | —            | —                   |
 | [Voyage](docs/providers/voyage.md)                                    | —                | —               | —                    | ✅         | ✅        | —      | —     | —            | —                   |
@@ -355,9 +358,9 @@ by this package · ⚠ = supported with a caveat, see that provider's page in
 | [Black Forest Labs](docs/providers/bfl.md)                            | —                | —               | —                    | —          | —         | ✅     | —     | —            | —                   |
 
 "Native" structured output means schema-constrained JSON directly via
-native JSON mode; "tool-mode" (Anthropic, Bedrock, Hugging Face, Vercel AI
-Gateway) uses an automatically injected, forced tool call instead — the
-same `GenerateObject[T]` call works identically either way. `Rerank` is
+native JSON mode. "Tool-mode" (Anthropic, Bedrock, Hugging Face, Vercel AI
+Gateway, Cheaper Inference, FreeAI) uses a forced tool call. The selected
+model must support that choice. `Rerank` is
 `ai.Rerank`/`provider.RerankingModel` — see
 [Embeddings § Reranking](docs/core/embeddings.md#reranking). `StreamTranscribe`
 (Deepgram, OpenAI, live/bidirectional) and `Translate` (OpenAI-only) are
@@ -375,7 +378,7 @@ each provider's own page for the full detail.
 | Providers                                                                                                                                                                                | Notes                                                                                                                                                   |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | OpenAI, OpenAI Codex, Anthropic, Google (Gemini)                                                                                                                                         | Direct API-key, subscription-OAuth, and Gemini/Claude wire formats prove the abstraction                                                                |
-| Groq, xAI, DeepSeek, Together, Fireworks, Cerebras, Perplexity, Moonshot, Qwen, MiniMax, DeepInfra, Hugging Face, Baseten, LM Studio, NVIDIA NIM, Vercel AI Gateway                      | Thin presets over the OpenAI-compatible base                                                                                                            |
+| Groq, xAI, DeepSeek, Together, Fireworks, Cerebras, Perplexity, Moonshot, Qwen, MiniMax, DeepInfra, Hugging Face, Baseten, LM Studio, NVIDIA NIM, Vercel AI Gateway, Cheaper Inference, FreeAI | Thin presets over the OpenAI-compatible base                                                                                                            |
 | Mistral, Cohere, Voyage, Mixedbread                                                                                                                                                      | Own APIs, full provider implementations (Voyage: embeddings + reranking; Mixedbread: reranking only)                                                    |
 | Azure OpenAI, Vertex AI, Amazon Bedrock                                                                                                                                                  | Platform auth: Azure (API-key preset over the OpenAI-compatible base), Vertex AI (Google service-account/ADC auth), Bedrock (AWS SigV4 request signing) |
 | ElevenLabs, fal, Replicate, Luma, Deepgram, LMNT, Hume, AssemblyAI, Gladia, Rev.ai, Cartesia, Prodia, Black Forest Labs; image/speech/transcription for OpenAI, Google/Vertex, xAI, Groq | Media-only or media-layered providers, all behind the same `ImageModel`/`SpeechModel`/`TranscriptionModel` interfaces                                   |
